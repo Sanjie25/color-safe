@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Ishihara Test - Color Vision Pro{% endblock %}
+
+{% block content %}
+<button class="btn btn-light mb-3" onclick="window.location.href='/'">
+    <i class="fas fa-arrow-left"></i> Back
+</button>
+
+<div class="test-container">
+    <div class="progress-header">
+        <h3>Ishihara Color Blindness Test</h3>
+        <div class="progress-info">
+            <span>Progress</span>
+            <span id="progressText">1/5</span>
+        </div>
+        <div class="progress">
+            <div id="progressBar" class="progress-bar" role="progressbar" style="width: 20%"></div>
+        </div>
+    </div>
+    
+    <div id="testQuestions">
+        {% for plate in plates %}
+        <!-- TODO -->
+        <div class="question-card" id="question{{ plate.number }}" style="{% if plate.number != 1 %}display: none;{% endif %}">
+            <h4>Question {{ plate.number }}</h4>
+            <p class="question-text">Look at the image carefully. What number do you see?</p>
+            
+            <div class="ishihara-plate">
+                <!-- TODO -->
+                <img src="/static/images/plate{{ plate.number }}.jpg" alt="Ishihara Plate {{ plate.number }}" onerror="this.src='https://via.placeholder.com/400x400/f0f0f0/666?text=Plate+{{ plate.number }}'">
+                <p class="plate-label">Ishihara Plate {{ plate.number }}</p>
+            </div>
+            
+            <div class="answer-options">
+                <p class="mb-3">Select your answer:</p>
+                {% for option in plate.options %}
+                <button class="btn btn-option" onclick="selectAnswer({{ plate.number }}, '{{ option }}')">
+                    {{ option }}
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <div id="testResults" style="display: none;">
+        <div class="results-card">
+            <i class="fas fa-check-circle result-icon"></i>
+            <h3>Test Complete!</h3>
+            <div class="score-display">
+                <h1 id="scoreText">0/5</h1>
+                <p id="diagnosisText"></p>
+            </div>
+            
+            <div id="recommendationBox" style="display: none;">
+                <p class="recommendation-text">
+                    <i class="fas fa-info-circle"></i>
+                    Based on your results, we recommend exploring correction options.
+                </p>
+                <button class="btn btn-custom btn-upload" id="viewCorrectionBtn">
+                    View Correction Options
+                </button>
+            </div>
+            
+            <button class="btn btn-secondary mt-3" onclick="window.location.href='/'">
+                Back to Home
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentQuestion = 1;
+let answers = {};
+const totalQuestions = {{ plates|length }};
+
+function selectAnswer(questionNum, answer) {
+    answers[`plate_${questionNum}`] = answer;
+    
+    if (questionNum < totalQuestions) {
+        document.getElementById(`question${questionNum}`).style.display = 'none';
+        currentQuestion++;
+        document.getElementById(`question${currentQuestion}`).style.display = 'block';
+        
+        updateProgress();
+    } else {
+        submitTest();
+    }
+}
+
+function updateProgress() {
+    const percentage = (currentQuestion / totalQuestions) * 100;
+    document.getElementById('progressBar').style.width = percentage + '%';
+    document.getElementById('progressText').textContent = `${currentQuestion}/${totalQuestions}`;
+}
+
+async function submitTest() {
+    try {
+        const response = await fetch('/api/test/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(answers)
+        });
+        
+        const result = await response.json();
+        showResults(result);
+    } catch (error) {
+        alert('Error submitting test: ' + error.message);
+    }
+}
+
+function showResults(result) {
+    document.getElementById('testQuestions').style.display = 'none';
+    document.getElementById('testResults').style.display = 'block';
+    
+    document.getElementById('scoreText').textContent = `${result.score}/${result.total}`;
+    document.getElementById('diagnosisText').textContent = result.diagnosis;
+    
+    if (result.recommended_type) {
+        document.getElementById('recommendationBox').style.display = 'block';
+        document.getElementById('viewCorrectionBtn').onclick = function() {
+            window.location.href = `/info/${result.recommended_type}`;
+        };
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Color Vision Pro - Home{% endblock %}
+
+{% block content %}
+<div id="homeView">
+    <h2 class="text-white mb-4">Color Blindness Types</h2>
+    <p class="text-white mb-4">Select a type to learn more and test your vision</p>
+    
+    <div class="card-type ishihara" onclick="window.location.href='/ishihara-test'">
+        <div class="card-icon">
+            <i class="fas fa-eye"></i>
+        </div>
+        <div class="card-content">
+            <h3 class="mb-1">Ishihara Test</h3>
+            <p class="mb-0">Take the test to identify your condition</p>
+        </div>
+        <div class="card-arrow">
+            <i class="fas fa-chevron-right"></i>
+        </div>
+    </div>
+    
+    <div class="card-type protanopia" onclick="window.location.href='/info/protanopia'">
+        <div class="card-icon">
+            <i class="fas fa-circle"></i>
+        </div>
+        <div class="card-content">
+            <h3 class="mb-1">Protanopia</h3>
+            <p class="mb-0">Red-Blind</p>
+        </div>
+        <div class="card-arrow">
+            <i class="fas fa-chevron-right"></i>
+        </div>
+    </div>
+    
+    <div class="card-type deuteranopia" onclick="window.location.href='/info/deuteranopia'">
+        <div class="card-icon">
+            <i class="fas fa-circle"></i>
+        </div>
+        <div class="card-content">
+            <h3 class="mb-1">Deuteranopia</h3>
+            <p class="mb-0">Green-Blind</p>
+        </div>
+        <div class="card-arrow">
+            <i class="fas fa-chevron-right"></i>
+        </div>
+    </div>
+    
+    <div class="card-type tritanopia" onclick="window.location.href='/info/tritanopia'">
+        <div class="card-icon">
+            <i class="fas fa-circle"></i>
+        </div>
+        <div class="card-content">
+            <h3 class="mb-1">Tritanopia</h3>
+            <p class="mb-0">Blue-Yellow Blind</p>
+        </div>
+        <div class="card-arrow">
+            <i class="fas fa-chevron-right"></i>
+        </div>
+    </div>
+    
+    <div class="stats-box">
+        <h4><i class="fas fa-chart-bar"></i> Quick Stats</h4>
+        <div class="stat-item">
+            <span>Global Prevalence</span>
+            <strong>~8% of males, 0.5% of females</strong>
+        </div>
+        <div class="stat-item">
+            <span>Most Common</span>
+            <strong>Red-Green Color Blindness (99%)</strong>
+        </div>
+        <div class="stat-item">
+            <span>Inheritance</span>
+            <strong>X-linked recessive trait</strong>
+        </div>
+    </div>
+</div>
+{% endblock %}

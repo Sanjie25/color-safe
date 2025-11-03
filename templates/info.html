@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}{{ data.title }} - Color Vision Pro{% endblock %}
+
+{% block content %}
+<button class="btn btn-light mb-3" onclick="window.location.href='/'">
+    <i class="fas fa-arrow-left"></i> Back
+</button>
+
+<div class="info-page" style="background: {{ data.gradient }};">
+    <div class="info-header">
+        <h1>{{ data.title }}</h1>
+        <p class="subtitle">{{ data.subtitle }}</p>
+    </div>
+</div>
+
+<div class="tabs-container">
+    <ul class="nav nav-tabs custom-tabs" id="infoTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="info-tab" data-bs-toggle="tab" data-bs-target="#info" type="button">
+                Information
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="correction-tab" data-bs-toggle="tab" data-bs-target="#correction" type="button">
+                Correction Tool
+            </button>
+        </li>
+    </ul>
+    
+    <div class="tab-content" id="infoTabsContent">
+        <div class="tab-pane fade show active" id="info" role="tabpanel">
+            <div class="content-section">
+                <h3>Description</h3>
+                <p>{{ data.description }}</p>
+            </div>
+            
+            <div class="content-section">
+                <h3>Statistics</h3>
+                <div class="stat-grid">
+                    <div class="stat-box-inline">
+                        <label>Males Affected</label>
+                        <span class="stat-value">{{ data.stats.males }}</span>
+                    </div>
+                    <div class="stat-box-inline">
+                        <label>Females Affected</label>
+                        <span class="stat-value">{{ data.stats.females }}</span>
+                    </div>
+                    <div class="stat-box-inline">
+                        <label>Severity</label>
+                        <span class="stat-value">{{ data.stats.severity }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="content-section">
+                <h3>Symptoms & Characteristics</h3>
+                <ul class="symptoms-list">
+                    {% for symptom in data.symptoms %}
+                    <li><i class="fas fa-circle"></i> {{ symptom }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            
+            <button class="btn btn-custom btn-upload btn-block" onclick="document.getElementById('correction-tab').click()">
+                <i class="fas fa-camera"></i> Try Correction Tool
+            </button>
+        </div>
+        
+        <div class="tab-pane fade" id="correction" role="tabpanel">
+            <div class="upload-section">
+                <h3>Color Correction Tool</h3>
+                <p>Upload an image to apply {{ data.title }} correction</p>
+                
+                <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                    <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                    <h4>Click to Upload Image</h4>
+                    <p>Supports JPG, PNG, WebP</p>
+                </div>
+                
+                <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                
+                <div class="strength-control" style="display: none;" id="strengthControl">
+                    <label for="strengthSlider">Correction Strength: <span id="strengthValue">100</span>%</label>
+                    <input type="range" class="form-range" id="strengthSlider" min="0" max="100" value="100">
+                </div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p>Processing image...</p>
+                </div>
+                
+                <div class="preview-container" id="previewContainer">
+                    <h4>Comparison</h4>
+                    <div class="image-comparison">
+                        <div class="image-box">
+                            <img id="originalImage" alt="Original">
+                            <div class="image-label label-normal">Normal Vision</div>
+                        </div>
+                        <div class="image-box">
+                            <img id="correctedImage" alt="Corrected">
+                            <div class="image-label label-corrected">AI Corrected</div>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-custom btn-upload mt-4" onclick="downloadImage()">
+                        <i class="fas fa-download"></i> Download Corrected Image
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const cbType = '{{ cb_type }}';
+let correctedImageBlob = null;
+let currentFile = null;
+
+document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+document.getElementById('strengthSlider').addEventListener('input', function(e) {
+    updateStrength(e.target.value);
+});
+
+async function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    currentFile = file;
+    const reader = new FileReader();
+    
+    reader.onload = async function(e) {
+        document.getElementById('originalImage').src = e.target.result;
+        await processImage(100);
+    };
+    
+    reader.readAsDataURL(file);
+}
+
+async function processImage(strength) {
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('previewContainer').style.display = 'none';
+    
+    const formData = new FormData();
+    formData.append('file', currentFile);
+    formData.append('type', cbType);
+    formData.append('strength', strength / 100);
+    
+    try {
+        const response = await fetch('/api/correct', {
+            method: 'POST',
+            body: formData
+        });
+        
+        if (response.ok) {
+            correctedImageBlob = await response.blob();
+            const correctedUrl = URL.createObjectURL(correctedImageBlob);
+            document.getElementById('correctedImage').src = correctedUrl;
+            document.getElementById('previewContainer').style.display = 'block';
+            document.getElementById('strengthControl').style.display = 'block';
+        } else {
+            alert('Error processing image');
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    } finally {
+        document.getElementById('loading').style.display = 'none';
+    }
+}
+
+async function updateStrength(value) {
+    document.getElementById('strengthValue').textContent = value;
+    if (currentFile) {
+        await processImage(value);
+    }
+}
+
+function downloadImage() {
+    if (!correctedImageBlob) return;
+    
+    const url = URL.createObjectURL(correctedImageBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `corrected_${cbType}_${Date.now()}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}
